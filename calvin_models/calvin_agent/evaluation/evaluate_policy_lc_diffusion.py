@@ -17,10 +17,10 @@ os.environ['OPENCV_VIDEOIO_PRIORITY_MSMF'] = '0'
 os.environ['OPENCV_VIDEOIO_PRIORITY_INTEL_MFX'] = '0'
 
 # Set JAX flags to avoid compilation cache issues
-os.environ['XLA_FLAGS'] = '--xla_force_host_platform_device_count=1 --xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false'
+os.environ['XLA_FLAGS'] = '--xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false'
 os.environ['JAX_COMPILATION_CACHE_DIR'] = '/tmp/jax_cache'
 os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] = 'false'
-os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.7'
+os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.8'
 os.environ['TF_FORCE_GPU_ALLOW_GROWTH'] = 'true'
 
 # Don't import cv2 at all to avoid Qt issues
@@ -171,7 +171,7 @@ class LanguageConditionedModel(CalvinBaseModel):
         # Other necessary variables for running rollouts
         self.goal_image = None
         self.subgoal_counter = 0
-        self.subgoal_max = 5  # Regenerate subgoal every 5 steps
+        self.subgoal_max = 15  # Regenerate subgoal every 10 steps
         self.pbar = None
 
     def reset(self):
@@ -190,32 +190,32 @@ class LanguageConditionedModel(CalvinBaseModel):
             with open(os.path.join(episode_log_dir, "language_task.txt"), "w") as f:
                 f.write(self.language_task)
             
-            # Log the observation video
-            safe_create_video(
-                self.obs_image_seq, 
-                os.path.join(episode_log_dir, "trajectory.mp4"),
-                size=(200, 200),
-                fps=15
-            )
+            # # Log the observation video
+            # safe_create_video(
+            #     self.obs_image_seq, 
+            #     os.path.join(episode_log_dir, "trajectory.mp4"),
+            #     size=(200, 200),
+            #     fps=15
+            # )
 
-            # Log the goals video
-            safe_create_video(
-                self.goal_image_seq,
-                os.path.join(episode_log_dir, "goals.mp4"),
-                size=(200, 200), 
-                fps=15
-            )
+            # # Log the goals video
+            # safe_create_video(
+            #     self.goal_image_seq,
+            #     os.path.join(episode_log_dir, "goals.mp4"),
+            #     size=(200, 200), 
+            #     fps=15
+            # )
 
-            # Log the combined image
-            safe_create_video(
-                self.combined_images,
-                os.path.join(episode_log_dir, "combined.mp4"),
-                size=(400, 200),
-                fps=15
-            )
+            # # Log the combined image
+            # safe_create_video(
+            #     self.combined_images,
+            #     os.path.join(episode_log_dir, "combined.mp4"),
+            #     size=(400, 200),
+            #     fps=15
+            # )
 
-            # Log the actions
-            np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
+            # # Log the actions
+            # np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
 
             # Update/reset all the variables
             self.episode_counter += 1

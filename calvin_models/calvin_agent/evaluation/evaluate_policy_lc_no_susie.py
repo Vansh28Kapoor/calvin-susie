@@ -13,10 +13,10 @@ import lc_diffusion_policy_no_susie
 os.environ['MPLBACKEND'] = 'Agg'
 
 # Set JAX flags to avoid compilation cache issues
-os.environ['XLA_FLAGS'] = '--xla_force_host_platform_device_count=1 --xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false'
+os.environ['XLA_FLAGS'] = '--xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false'
 os.environ['JAX_COMPILATION_CACHE_DIR'] = '/tmp/jax_cache'
 os.environ['XLA_PYTHON_CLIENT_PREALLOCATE'] = 'false' #JAX starts with minimal GPU memory and allocates more as needed (dynamic allocation) instead of preallocating all GPU memory
-os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.7' #JAX can use up to 70% of total GPU memory
+os.environ['XLA_PYTHON_CLIENT_MEM_FRACTION'] = '0.85' #JAX can use up to 85% of total GPU memory
 os.environ['TF_FORCE_GPU_ALLOW_GROWTH'] = 'true'
 
 from tqdm import tqdm

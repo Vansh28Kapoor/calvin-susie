@@ -20,8 +20,8 @@ class LCDiffusionPolicyNoSUSIE:
         # We need to first create a dataset object to supply to the agent
         # Use original mini_dataset (not susie-processed version)
         train_paths = [[
-            "mini_dataset/0.tfrecord",
-            "mini_dataset/1.tfrecord"
+            "mini_dataset_susie/susieprocessed_tfrecords_4step_training_A_traj0.tfrecord",
+            "mini_dataset_susie/susieprocessed_tfrecords_4step_training_A_traj1.tfrecord"
         ]]
 
         dataset_kwargs = dict(
@@ -213,8 +213,7 @@ class LCDiffusionPolicyNoSUSIE:
             actor_decay_steps=int(2e6),
         )
 
-        # Use the standard ResNet encoder (not FiLM since we don't need goal image conditioning)
-        encoder_def = encoders["resnetv1-34-bridge"](
+        encoder_def = encoders["resnetv1-34-bridge-film"](
             pooling_method="avg",
             add_spatial_coordinates=True,
             act="swish"

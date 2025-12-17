@@ -1,0 +1,251 @@
+_target_: calvin_env.envs.ood_tasks.OODTasks
+tasks:
+  # ==================== BASE CALVIN TASKS ====================
+  # Inherit all standard tasks from new_playtable_tasks.yaml
+  
+  # Standard rotations (60 degrees)
+  rotate_red_block_right: [rotate_object, 'block_red', -60]
+  rotate_red_block_left: [rotate_object, 'block_red', 60]
+  rotate_blue_block_right: [rotate_object, 'block_blue', -60]
+  rotate_blue_block_left: [rotate_object, 'block_blue', 60]
+  rotate_pink_block_right: [rotate_object, 'block_pink', -60]
+  rotate_pink_block_left: [rotate_object, 'block_pink', 60]
+
+  # Standard pushing
+  push_red_block_right: [push_object, 'block_red', 0.1, 0]
+  push_red_block_left: [push_object, 'block_red', -0.1, 0]
+  push_blue_block_right: [push_object, 'block_blue', 0.1, 0]
+  push_blue_block_left: [push_object, 'block_blue', -0.1, 0]
+  push_pink_block_right: [push_object, 'block_pink', 0.1, 0]
+  push_pink_block_left: [push_object, 'block_pink', -0.1, 0]
+
+  # Standard drawer/slider
+  move_slider_left: [move_door_rel, 'base__slide', 0.15]
+  move_slider_right: [move_door_rel, 'base__slide', -0.15]
+  open_drawer: [move_door_rel, 'base__drawer', 0.12]
+  close_drawer: [move_door_rel, 'base__drawer', -0.12]
+
+  # Standard lifting
+  lift_red_block_table: [lift_object, 'block_red', 0.05, 'table', 'base_link']
+  lift_red_block_slider: [lift_object, 'block_red', 0.03, 'table', 'plank_link']
+  lift_red_block_drawer: [lift_object, 'block_red', 0.05, 'table', 'drawer_link']
+  lift_blue_block_table: [lift_object, 'block_blue', 0.05, 'table', 'base_link']
+  lift_blue_block_slider: [lift_object, 'block_blue', 0.03, 'table', 'plank_link']
+  lift_blue_block_drawer: [lift_object, 'block_blue', 0.05, 'table', 'drawer_link']
+  lift_pink_block_table: [lift_object, 'block_pink', 0.05, 'table', 'base_link']
+  lift_pink_block_slider: [lift_object, 'block_pink', 0.03, 'table', 'plank_link']
+  lift_pink_block_drawer: [lift_object, 'block_pink', 0.05, 'table', 'drawer_link']
+
+  # Standard placing
+  place_in_slider: [place_object, 'table', 'plank_link']
+  place_in_drawer: [place_object, 'table', 'drawer_link']
+
+  # Standard stacking
+  stack_block: [stack_objects]
+  unstack_block: [unstack_objects]
+
+  # Standard lights
+  turn_on_lightbulb: [toggle_light, 'lightbulb', 0, 1]
+  turn_off_lightbulb: [toggle_light, 'lightbulb', 1, 0]
+  turn_on_led: [toggle_light, 'led', 0, 1]
+  turn_off_led: [toggle_light, 'led', 1, 0]
+
+  # Standard push into drawer
+  push_into_drawer: [push_object_into, ['block_red', 'block_blue', 'block_pink'], 'table', 'base_link', 'table', 'drawer_link']
+
+  # ==================== OOD ROTATION TASKS - SPECIFIC DEGREES ====================
+  
+  # 45 degree rotations
+  rotate_red_block_45_clockwise: [rotate_object_degrees, 'block_red', -45, 15.0]
+  rotate_red_block_45_counterclockwise: [rotate_object_degrees, 'block_red', 45, 15.0]
+  rotate_blue_block_45_clockwise: [rotate_object_degrees, 'block_blue', -45, 15.0]
+  rotate_blue_block_45_counterclockwise: [rotate_object_degrees, 'block_blue', 45, 15.0]
+  rotate_pink_block_45_clockwise: [rotate_object_degrees, 'block_pink', -45, 15.0]
+  rotate_pink_block_45_counterclockwise: [rotate_object_degrees, 'block_pink', 45, 15.0]
+
+  # 90 degree rotations
+  rotate_red_block_90_clockwise: [rotate_object_degrees, 'block_red', -90, 15.0]
+  rotate_red_block_90_counterclockwise: [rotate_object_degrees, 'block_red', 90, 15.0]
+  rotate_blue_block_90_clockwise: [rotate_object_degrees, 'block_blue', -90, 15.0]
+  rotate_blue_block_90_counterclockwise: [rotate_object_degrees, 'block_blue', 90, 15.0]
+  rotate_pink_block_90_clockwise: [rotate_object_degrees, 'block_pink', -90, 15.0]
+  rotate_pink_block_90_counterclockwise: [rotate_object_degrees, 'block_pink', 90, 15.0]
+
+  # 180 degree rotations
+  rotate_red_block_180: [rotate_object_degrees, 'block_red', 180, 15.0]
+  rotate_red_block_180_clockwise: [rotate_object_degrees, 'block_red', -180, 15.0]
+  rotate_red_block_180_counterclockwise: [rotate_object_degrees, 'block_red', 180, 15.0]
+  rotate_blue_block_180: [rotate_object_degrees, 'block_blue', 180, 15.0]
+  rotate_blue_block_180_clockwise: [rotate_object_degrees, 'block_blue', -180, 15.0]
+  rotate_blue_block_180_counterclockwise: [rotate_object_degrees, 'block_blue', 180, 15.0]
+  rotate_pink_block_180: [rotate_object_degrees, 'block_pink', 180, 15.0]
+  rotate_pink_block_180_clockwise: [rotate_object_degrees, 'block_pink', -180, 15.0]
+  rotate_pink_block_180_counterclockwise: [rotate_object_degrees, 'block_pink', 180, 15.0]
+
+  # 270 degree rotations
+  rotate_red_block_270_clockwise: [rotate_object_degrees, 'block_red', -270, 15.0]
+  rotate_red_block_270_counterclockwise: [rotate_object_degrees, 'block_red', 270, 15.0]
+  rotate_blue_block_270_clockwise: [rotate_object_degrees, 'block_blue', -270, 15.0]
+  rotate_blue_block_270_counterclockwise: [rotate_object_degrees, 'block_blue', 270, 15.0]
+  rotate_pink_block_270_clockwise: [rotate_object_degrees, 'block_pink', -270, 15.0]
+  rotate_pink_block_270_counterclockwise: [rotate_object_degrees, 'block_pink', 270, 15.0]
+
+  # ==================== OOD ROTATION TASKS - PARTIAL ====================
+  
+  # Halfway rotations (180 degrees)
+  rotate_red_block_halfway: [rotate_object_partial, 'block_red', 0.5, 15.0]
+  rotate_red_block_halfway_left: [rotate_object_degrees, 'block_red', 180, 15.0]
+  rotate_red_block_halfway_right: [rotate_object_degrees, 'block_red', -180, 15.0]
+  rotate_blue_block_halfway: [rotate_object_partial, 'block_blue', 0.5, 15.0]
+  rotate_blue_block_halfway_left: [rotate_object_degrees, 'block_blue', 180, 15.0]
+  rotate_blue_block_halfway_right: [rotate_object_degrees, 'block_blue', -180, 15.0]
+  rotate_pink_block_halfway: [rotate_object_partial, 'block_pink', 0.5, 15.0]
+  rotate_pink_block_halfway_left: [rotate_object_degrees, 'block_pink', 180, 15.0]
+  rotate_pink_block_halfway_right: [rotate_object_degrees, 'block_pink', -180, 15.0]
+
+  # Quarter rotations (90 degrees)
+  rotate_red_block_quarter: [rotate_object_partial, 'block_red', 0.25, 15.0]
+  rotate_red_block_quarter_left: [rotate_object_degrees, 'block_red', 90, 15.0]
+  rotate_red_block_quarter_right: [rotate_object_degrees, 'block_red', -90, 15.0]
+  rotate_blue_block_quarter: [rotate_object_partial, 'block_blue', 0.25, 15.0]
+  rotate_blue_block_quarter_left: [rotate_object_degrees, 'block_blue', 90, 15.0]
+  rotate_blue_block_quarter_right: [rotate_object_degrees, 'block_blue', -90, 15.0]
+  rotate_pink_block_quarter: [rotate_object_partial, 'block_pink', 0.25, 15.0]
+  rotate_pink_block_quarter_left: [rotate_object_degrees, 'block_pink', 90, 15.0]
+  rotate_pink_block_quarter_right: [rotate_object_degrees, 'block_pink', -90, 15.0]
+
+  # Three-quarter rotations (270 degrees)
+  rotate_red_block_three_quarters: [rotate_object_partial, 'block_red', 0.75, 15.0]
+  rotate_red_block_three_quarters_left: [rotate_object_degrees, 'block_red', 270, 15.0]
+  rotate_red_block_three_quarters_right: [rotate_object_degrees, 'block_red', -270, 15.0]
+  rotate_blue_block_three_quarters: [rotate_object_partial, 'block_blue', 0.75, 15.0]
+  rotate_blue_block_three_quarters_left: [rotate_object_degrees, 'block_blue', 270, 15.0]
+  rotate_blue_block_three_quarters_right: [rotate_object_degrees, 'block_blue', -270, 15.0]
+  rotate_pink_block_three_quarters: [rotate_object_partial, 'block_pink', 0.75, 15.0]
+  rotate_pink_block_three_quarters_left: [rotate_object_degrees, 'block_pink', 270, 15.0]
+  rotate_pink_block_three_quarters_right: [rotate_object_degrees, 'block_pink', -270, 15.0]
+
+  # ==================== OOD DRAWER TASKS ====================
+  
+  # Partial drawer opening
+  open_drawer_slightly: [move_drawer_partial, 'base__drawer', 0.25, 0.05]  # 25% open
+  open_drawer_halfway: [move_drawer_partial, 'base__drawer', 0.5, 0.05]    # 50% open
+  open_drawer_three_quarters: [move_drawer_partial, 'base__drawer', 0.75, 0.05]  # 75% open
+  
+  # Partial drawer closing (from open state)
+  close_drawer_slightly: [move_drawer_partial, 'base__drawer', 0.75, 0.05]  # Close to 75%
+  close_drawer_halfway: [move_drawer_partial, 'base__drawer', 0.5, 0.05]    # Close to 50%
+  close_drawer_almost_completely: [move_drawer_partial, 'base__drawer', 0.1, 0.05]  # 90% closed
+
+  # ==================== OOD SLIDER TASKS ====================
+  
+  # Partial slider movements
+  slide_door_halfway_left: [move_slider_partial, 'base__slide', 0.5, 0.05]  # Center
+  slide_door_quarter_left: [move_slider_partial, 'base__slide', 0.25, 0.05]
+  slide_door_three_quarters_left: [move_slider_partial, 'base__slide', 0.75, 0.05]
+  
+  slide_door_slightly_left: [move_slider_partial, 'base__slide', 0.25, 0.05]
+  slide_door_slightly_right: [move_slider_partial, 'base__slide', 0.75, 0.05]
+  slide_door_to_middle: [move_slider_partial, 'base__slide', 0.5, 0.05]
+
+  # ==================== OOD SPATIAL POSITIONING TASKS ====================
+  
+  # Exact center positioning
+  position_red_block_center: [position_object_at, 'block_red', 0.0, 0.0, 0.05]
+  position_blue_block_center: [position_object_at, 'block_blue', 0.0, 0.0, 0.05]
+  position_pink_block_center: [position_object_at, 'block_pink', 0.0, 0.0, 0.05]
+
+  # Corner positioning
+  position_red_block_top_left: [position_object_at_corner, 'block_red', 'top_left', 0.05]
+  position_red_block_top_right: [position_object_at_corner, 'block_red', 'top_right', 0.05]
+  position_red_block_bottom_left: [position_object_at_corner, 'block_red', 'bottom_left', 0.05]
+  position_red_block_bottom_right: [position_object_at_corner, 'block_red', 'bottom_right', 0.05]
+  
+  position_blue_block_top_left: [position_object_at_corner, 'block_blue', 'top_left', 0.05]
+  position_blue_block_top_right: [position_object_at_corner, 'block_blue', 'top_right', 0.05]
+  position_blue_block_bottom_left: [position_object_at_corner, 'block_blue', 'bottom_left', 0.05]
+  position_blue_block_bottom_right: [position_object_at_corner, 'block_blue', 'bottom_right', 0.05]
+  
+  position_pink_block_top_left: [position_object_at_corner, 'block_pink', 'top_left', 0.05]
+  position_pink_block_top_right: [position_object_at_corner, 'block_pink', 'top_right', 0.05]
+  position_pink_block_bottom_left: [position_object_at_corner, 'block_pink', 'bottom_left', 0.05]
+  position_pink_block_bottom_right: [position_object_at_corner, 'block_pink', 'bottom_right', 0.05]
+
+  # Edge positioning
+  position_red_block_left_edge: [position_object_at_edge, 'block_red', 'left', 0.05]
+  position_red_block_right_edge: [position_object_at_edge, 'block_red', 'right', 0.05]
+  position_blue_block_left_edge: [position_object_at_edge, 'block_blue', 'left', 0.05]
+  position_blue_block_right_edge: [position_object_at_edge, 'block_blue', 'right', 0.05]
+  position_pink_block_left_edge: [position_object_at_edge, 'block_pink', 'left', 0.05]
+  position_pink_block_right_edge: [position_object_at_edge, 'block_pink', 'right', 0.05]
+
+  # Region positioning (far left/right)
+  position_red_block_far_left: [position_object_in_region, 'block_red', 'far_left', 0.05]
+  position_red_block_far_right: [position_object_in_region, 'block_red', 'far_right', 0.05]
+  position_blue_block_far_left: [position_object_in_region, 'block_blue', 'far_left', 0.05]
+  position_blue_block_far_right: [position_object_in_region, 'block_blue', 'far_right', 0.05]
+  position_pink_block_far_left: [position_object_in_region, 'block_pink', 'far_left', 0.05]
+  position_pink_block_far_right: [position_object_in_region, 'block_pink', 'far_right', 0.05]
+
+  # Side positioning (left/right)
+  position_red_block_left_side: [position_object_in_region, 'block_red', 'left', 0.05]
+  position_red_block_right_side: [position_object_in_region, 'block_red', 'right', 0.05]
+  position_blue_block_left_side: [position_object_in_region, 'block_blue', 'left', 0.05]
+  position_blue_block_right_side: [position_object_in_region, 'block_blue', 'right', 0.05]
+  position_pink_block_left_side: [position_object_in_region, 'block_pink', 'left', 0.05]
+  position_pink_block_right_side: [position_object_in_region, 'block_pink', 'right', 0.05]
+
+  # ==================== OOD CONTAINER PLACEMENT TASKS ====================
+  
+  # Drawer placements with position constraints
+  place_red_block_drawer_front: [place_in_container_at, 'block_red', 'table', 'drawer_link', 'front', 0.05]
+  place_red_block_drawer_back: [place_in_container_at, 'block_red', 'table', 'drawer_link', 'back', 0.05]
+  place_red_block_drawer_center: [place_in_container_at, 'block_red', 'table', 'drawer_link', 'center', 0.05]
+  place_red_block_drawer_left: [place_in_container_at, 'block_red', 'table', 'drawer_link', 'left', 0.05]
+  place_red_block_drawer_right: [place_in_container_at, 'block_red', 'table', 'drawer_link', 'right', 0.05]
+  
+  place_blue_block_drawer_front: [place_in_container_at, 'block_blue', 'table', 'drawer_link', 'front', 0.05]
+  place_blue_block_drawer_back: [place_in_container_at, 'block_blue', 'table', 'drawer_link', 'back', 0.05]
+  place_blue_block_drawer_center: [place_in_container_at, 'block_blue', 'table', 'drawer_link', 'center', 0.05]
+  
+  place_pink_block_drawer_front: [place_in_container_at, 'block_pink', 'table', 'drawer_link', 'front', 0.05]
+  place_pink_block_drawer_back: [place_in_container_at, 'block_pink', 'table', 'drawer_link', 'back', 0.05]
+  place_pink_block_drawer_center: [place_in_container_at, 'block_pink', 'table', 'drawer_link', 'center', 0.05]
+
+  # Sliding cabinet placements with position constraints
+  place_red_block_slider_left: [place_in_container_at, 'block_red', 'table', 'plank_link', 'left', 0.05]
+  place_red_block_slider_right: [place_in_container_at, 'block_red', 'table', 'plank_link', 'right', 0.05]
+  place_red_block_slider_center: [place_in_container_at, 'block_red', 'table', 'plank_link', 'center', 0.05]
+  
+  place_blue_block_slider_left: [place_in_container_at, 'block_blue', 'table', 'plank_link', 'left', 0.05]
+  place_blue_block_slider_right: [place_in_container_at, 'block_blue', 'table', 'plank_link', 'right', 0.05]
+  place_blue_block_slider_center: [place_in_container_at, 'block_blue', 'table', 'plank_link', 'center', 0.05]
+  
+  place_pink_block_slider_left: [place_in_container_at, 'block_pink', 'table', 'plank_link', 'left', 0.05]
+  place_pink_block_slider_right: [place_in_container_at, 'block_pink', 'table', 'plank_link', 'right', 0.05]
+  place_pink_block_slider_center: [place_in_container_at, 'block_pink', 'table', 'plank_link', 'center', 0.05]
+
+# Task method signatures (inherited from base Tasks + new OOD methods):
+# 
+# Base CALVIN methods:
+# - rotate_object(obj_name, degrees, x_y_threshold=30, z_threshold=180):
+# - push_object(obj_name, x_direction, y_direction):
+# - lift_object(obj_name, z_direction, surface_body=None, surface_link=None):
+# - place_object(dest_body, dest_link=None):
+# - push_object_into(obj_name, src_body, dest_body):
+# - move_door_abs(start_info, end_info, obj_name, joint_name, start_threshold, end_threshold):
+# - move_door_rel(obj_name, joint_name, threshold):
+# - stack_objects()
+# - unstack_objects()
+# - toggle_light(light_name, start_state, end_state)
+#
+# New OOD methods:
+# - rotate_object_degrees(obj_name, target_degrees, tolerance=15.0):
+# - rotate_object_partial(obj_name, fraction, tolerance=15.0):
+# - move_drawer_partial(joint_name, target_fraction, tolerance=0.05):
+# - move_slider_partial(joint_name, target_fraction, tolerance=0.05):
+# - position_object_at(obj_name, target_x, target_y, tolerance=0.05):
+# - position_object_in_region(obj_name, region, tolerance=0.05):
+# - position_object_at_corner(obj_name, corner, tolerance=0.05):
+# - position_object_at_edge(obj_name, edge, tolerance=0.05):
+# - place_in_container_at(obj_name, container_body, container_link, position, tolerance=0.05):
