@@ -7,6 +7,7 @@ import sys
 import time
 import requests
 import json
+import wandb
 
 # Set headless backend before importing cv2 to avoid Qt display issues
 # Disable all GUI backends and Qt entirely
@@ -68,76 +69,13 @@ from PIL import Image
 
 from calvin_env.envs.play_table_env import get_env
 
+# Import video logging utilities
+from video_logging_utils import add_text_to_image, safe_create_video, create_professional_combined_video, log_to_wandb
+
 logger = logging.getLogger(__name__)
 
 EP_LEN = 360
 NUM_SEQUENCES = int(os.getenv("NUM_EVAL_SEQUENCES"))
-
-def safe_create_video(image_list, output_path, size=(200, 200), fps=15):
-    """Create video using imageio to avoid Qt issues in headless environments."""
-    try:
-        import imageio
-        
-        # Ensure size is divisible by 16 for video compatibility
-        adjusted_size = (
-            ((size[0] + 15) // 16) * 16,  # Round up to nearest multiple of 16
-            ((size[1] + 15) // 16) * 16
-        )
-        
-        # Save individual frames first as backup
-        print(f"Creating video with {len(image_list)} frames: {output_path}")
-        img_dir = output_path.replace('.mp4', '_frames')
-        os.makedirs(img_dir, exist_ok=True)
-        
-        # Prepare images for video creation
-        processed_images = []
-        for i, img in enumerate(image_list):
-            # Convert numpy array to PIL Image for resizing
-            pil_img = Image.fromarray(img.astype(np.uint8))
-            # Resize to video-compatible size
-            pil_img = pil_img.resize(adjusted_size, Image.LANCZOS)
-            
-            # Convert back to numpy array
-            processed_img = np.array(pil_img)
-            processed_images.append(processed_img)
-            
-            # Also save individual frame as backup (at original size)
-            img_path = os.path.join(img_dir, f"frame_{i:04d}.png")
-            original_pil = Image.fromarray(img.astype(np.uint8))
-            if original_pil.size != size:
-                original_pil = original_pil.resize(size, Image.LANCZOS)
-            original_pil.save(img_path)
-        
-        # Create video using imageio
-        try:
-            with imageio.get_writer(output_path, fps=fps, codec='libx264', pixelformat='yuv420p') as writer:
-                for img in processed_images:
-                    writer.append_data(img)
-            
-            return True
-            
-        except Exception as video_error:
-            print(f"Video creation failed ({video_error}), but frames saved to {img_dir}")
-            return True  # Still return True since we have the frames
-        
-    except ImportError:
-        print("imageio not available, saving frames only...")
-        # Fallback to frame-only saving
-        img_dir = output_path.replace('.mp4', '_frames')
-        os.makedirs(img_dir, exist_ok=True)
-        
-        for i, img in enumerate(image_list):
-            img_path = os.path.join(img_dir, f"frame_{i:04d}.png")
-            pil_img = Image.fromarray(img.astype(np.uint8))
-            if pil_img.size != size:
-                pil_img = pil_img.resize(size, Image.LANCZOS)
-            pil_img.save(img_path)
-        
-        return True
-        
-    except Exception as e:
-        print(f"Error in safe_create_video {output_path}: {e}")
-        return False
 
 def make_env(dataset_path):
     val_folder = Path(dataset_path) / "validation"
@@ -171,7 +109,7 @@ class LanguageConditionedModel(CalvinBaseModel):
         # Other necessary variables for running rollouts
         self.goal_image = None
         self.subgoal_counter = 0
-        self.subgoal_max = 15  # Regenerate subgoal every 10 steps
+        self.subgoal_max = 20  # Regenerate subgoal every 10 steps
         self.pbar = None
 
     def reset(self):
@@ -190,32 +128,15 @@ class LanguageConditionedModel(CalvinBaseModel):
             with open(os.path.join(episode_log_dir, "language_task.txt"), "w") as f:
                 f.write(self.language_task)
             
-            # # Log the observation video
-            # safe_create_video(
-            #     self.obs_image_seq, 
-            #     os.path.join(episode_log_dir, "trajectory.mp4"),
-            #     size=(200, 200),
-            #     fps=15
-            # )
+            # Create professional combined video with text overlays
+            combined_video_path = self._create_professional_combined_video(episode_log_dir)
+            
+            # Log to wandb
+            if wandb.run is not None:
+                self._log_to_wandb(combined_video_path)
 
-            # # Log the goals video
-            # safe_create_video(
-            #     self.goal_image_seq,
-            #     os.path.join(episode_log_dir, "goals.mp4"),
-            #     size=(200, 200), 
-            #     fps=15
-            # )
-
-            # # Log the combined image
-            # safe_create_video(
-            #     self.combined_images,
-            #     os.path.join(episode_log_dir, "combined.mp4"),
-            #     size=(400, 200),
-            #     fps=15
-            # )
-
-            # # Log the actions
-            # np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
+            # Log the actions
+            np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
 
             # Update/reset all the variables
             self.episode_counter += 1
@@ -233,6 +154,35 @@ class LanguageConditionedModel(CalvinBaseModel):
         if self.pbar is not None:
             self.pbar.close()
         self.pbar = tqdm(total=EP_LEN)
+    
+    def _create_professional_combined_video(self, episode_log_dir):
+        """Create a single professional video combining trajectory and generated subgoals with overlays."""
+        combined_video_path = os.path.join(episode_log_dir, "combined_professional.mp4")
+        
+        # Create a dictionary with a single "subgoal" key for compatibility
+        combined_images_dict = {"Generated Subgoal": self.combined_images}
+        
+        return create_professional_combined_video(
+            self.obs_image_seq,
+            combined_images_dict,
+            self.language_task,
+            ["Generated Subgoal"],  # Single task name
+            [self.language_task],    # Use the task itself as caption
+            None,  # No attention weights for LC diffusion
+            combined_video_path,
+            1  # Single subgoal stream
+        )
+    
+    def _log_to_wandb(self, combined_video_path):
+        """Create professional wandb logging with combined video and metadata."""
+        log_to_wandb(
+            self.episode_counter,
+            self.language_task,
+            combined_video_path,
+            ["Generated Subgoal"],  # Single task name
+            [self.language_task],    # Use the task itself as caption
+            None  # No attention weights
+        )
 
     def step(self, obs, goal):
         """
@@ -293,6 +243,18 @@ def evaluate_policy(model, env, epoch=0, eval_log_dir=None, debug=False, create_
     val_annotations = OmegaConf.load(conf_dir / "annotations/new_playtable_validation.yaml")
 
     eval_log_dir = get_log_dir(eval_log_dir)
+    
+    # Initialize wandb for logging
+    if isinstance(model, LanguageConditionedModel):
+        wandb.init(
+            project="calvin-similar-instruction-imagination",
+            name=f"Direct-Concat-Step20",
+            config={
+                "num_sequences": NUM_SEQUENCES,
+                "episode_length": EP_LEN,
+                "subgoal_max": model.subgoal_max
+            }
+        )
 
     eval_sequences = get_sequences(NUM_SEQUENCES) #check
 

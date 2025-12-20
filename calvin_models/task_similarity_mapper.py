@@ -63,7 +63,9 @@ def map_task_to_similar(task_name: str) -> Optional[List[str]]:
     if task_name == "move_slider_left":
         return [
             "place_in_slider",
-            "move_slider_right"
+            "move_slider_right",
+            "turn_on_lightbulb",
+            "turn_off_lightbulb"
         ]
     
     if task_name == "move_slider_right":
@@ -126,8 +128,10 @@ def map_task_to_similar(task_name: str) -> Optional[List[str]]:
     # Lightbulb control tasks
     if task_name in ["turn_on_lightbulb", "turn_off_lightbulb"]:
         return [
+            "move_slider_left",
+            "move_slider_right",
             "turn_on_led",
-            "turn_off_led"
+            "turn_off_led",
         ]
     
     # LED control tasks
@@ -173,6 +177,233 @@ def map_task_to_similar(task_name: str) -> Optional[List[str]]:
     
     # No mapping found
     return None
+
+
+def map_task_to_dissimilar(task_name: str) -> Optional[List[str]]:
+    """
+    Maps tasks to their corresponding set of dissimilar instructions.
+    
+    This function returns tasks that are fundamentally different from the input task:
+    - Different block colors
+    - Different task categories (block manipulation vs drawer/slider vs lights)
+    - Different manipulation primitives
+    
+    Args:
+        task_name: Task name to map (e.g., "rotate_red_block_right")
+        
+    Returns:
+        List of dissimilar instruction task names, or None if no mapping exists
+    """
+    
+    # Pattern matching for color-parameterized tasks
+    # Extract color if present in task name
+    color_match = re.search(r'_(red|blue|pink)_', task_name)
+    color = color_match.group(1) if color_match else None
+    
+    # Helper to get different colors
+    def get_other_colors(current_color):
+        colors = ['red', 'blue', 'pink']
+        return [c for c in colors if c != current_color]
+    
+    # Rotation tasks (left/right) - return different colors + drawer/slider/light tasks
+    if re.match(r'rotate_(\w+)_block_(right|left)', task_name):
+        if not color:
+            return None
+        other_colors = get_other_colors(color)
+        return [
+            f"lift_{other_colors[0]}_block_table",
+            "turn_on_lightbulb",
+            "open_drawer",
+            f"push_{other_colors[1]}_block_right",
+        ]
+    
+    # Pushing tasks (left/right) - return different colors + drawer/slider/light tasks
+    if re.match(r'push_(\w+)_block_(right|left)', task_name):
+        if not color:
+            return None
+        other_colors = get_other_colors(color)
+        return [
+            f"rotate_{other_colors[0]}_block_right",
+            f"lift_{other_colors[1]}_block_slider",
+            "move_slider_right",
+            "close_drawer",
+            "turn_on_lightbulb",
+            "unstack_block"
+        ]
+    
+    # Slider movement tasks - return block manipulation and light controls
+    if task_name == "move_slider_left":
+        return [
+            "rotate_red_block_right",
+            "push_blue_block_left",
+            "lift_pink_block_table",
+            "open_drawer",
+            "turn_off_led",
+            "stack_block"
+        ]
+    
+    if task_name == "move_slider_right":
+        return [
+            "rotate_blue_block_left",
+            "push_pink_block_right",
+            "lift_red_block_slider",
+            "close_drawer",
+            "turn_off_led",
+            "unstack_block"
+        ]
+    
+    # Drawer open/close tasks - return slider and block manipulation
+    if task_name == "open_drawer":
+        return [
+            "move_slider_left",
+            "rotate_red_block_right",
+            "push_blue_block_left",
+            "lift_pink_block_table",
+            "turn_on_led",
+            "stack_block"
+        ]
+    
+    if task_name == "close_drawer":
+        return [
+            "move_slider_right",
+            "rotate_blue_block_left",
+            "push_pink_block_right",
+            "lift_red_block_table",
+            "turn_off_lightbulb",
+            "unstack_block"
+        ]
+    
+    # Lifting tasks (from different locations) - return different colors and task types
+    if re.match(r'lift_(\w+)_block_(table|slider|drawer)', task_name):
+        if not color:
+            return None
+        other_colors = get_other_colors(color)
+        return [
+            f"rotate_{other_colors[0]}_block_left",
+            f"push_{other_colors[1]}_block_right",
+            "move_slider_left",
+            "open_drawer",
+            "turn_on_led",
+            "stack_block"
+        ]
+    
+    # Place in slider - return block manipulation and drawer tasks
+    if task_name == "place_in_slider":
+        return [
+            "rotate_red_block_right",
+            "push_blue_block_left",
+            "lift_pink_block_table",
+            "open_drawer",
+            "turn_on_led",
+            "stack_block"
+        ]
+    
+    # Place in drawer - return slider and block manipulation
+    if task_name == "place_in_drawer":
+        return [
+            "move_slider_left",
+            "rotate_blue_block_right",
+            "push_pink_block_left",
+            "lift_red_block_table",
+            "turn_off_lightbulb",
+            "unstack_block"
+        ]
+    
+    # Push into drawer - return slider and block manipulation
+    if task_name == "push_into_drawer":
+        return [
+            "move_slider_right",
+            "rotate_pink_block_left",
+            "turn_on_led",
+            "push_red_block_right",
+            "lift_blue_block_slider",
+            "stack_block"
+        ]
+    
+    # Stacking/unstacking tasks - return drawer/slider and light controls
+    if task_name == "stack_block":
+        return [
+            "move_slider_left",
+            "open_drawer",
+            "turn_on_led",
+            "turn_on_lightbulb",
+            "close_drawer",
+            "move_slider_right"
+        ]
+    
+    if task_name == "unstack_block":
+        return [
+            "move_slider_right",
+            "close_drawer",
+            "turn_off_led",
+            "turn_off_lightbulb",
+            "open_drawer",
+            "move_slider_left"
+        ]
+    
+    # Lightbulb control tasks - return block manipulation and drawer/slider
+    if task_name in ["turn_on_lightbulb", "turn_off_lightbulb"]:
+        return [
+            "rotate_red_block_right",
+            "push_blue_block_left",
+            "lift_pink_block_table",
+            "open_drawer",
+            "stack_block",
+            "place_in_slider"
+        ]
+    
+    # LED control tasks - return block manipulation and drawer/slider
+    if task_name in ["turn_on_led", "turn_off_led"]:
+        return [
+            "rotate_blue_block_left",
+            "push_pink_block_right",
+            "lift_red_block_slider",
+            "move_slider_right",
+            "close_drawer",
+            "unstack_block"
+        ]
+    
+    # Special composite task mappings - return fundamentally different operations
+    special_mappings = {
+        "place_all_in_drawer": [
+            "move_slider_left",
+            "turn_on_led",
+            "rotate_red_block_right",
+            "stack_block"
+        ],
+        "blocks_on_line": [
+            "open_drawer",
+            "move_slider_right",
+            "turn_on_lightbulb",
+            "unstack_block"
+        ],
+        "blue_block_above_cabinet": [
+            "open_drawer",
+            "turn_off_led",
+            "push_red_block_left",
+            "stack_block"
+        ]
+    }
+    
+    if task_name in special_mappings:
+        return special_mappings[task_name]
+    
+    # Pattern: position_{color}_block_{anything} - return different colors and task types
+    position_match = re.match(r'position_(\w+)_block_', task_name)
+    if position_match:
+        color = position_match.group(1)
+        other_colors = get_other_colors(color)
+        return [
+            f"lift_{other_colors[0]}_block_table",
+            "move_slider_left",
+            "open_drawer",
+            "turn_on_led",
+            "stack_block"
+        ]
+    
+    # No mapping found
+    return None
+
 
 
 def get_all_similar_tasks(task_list: List[str]) -> dict:

@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH --job-name=susie_aug_policy_15
-#SBATCH --output=jobs/susie_aug_policy_15.%j.out
-#SBATCH --error=jobs/susie_aug_policy_15.%j.err
+#SBATCH --job-name=susie_aug_policy_train20_step20
+#SBATCH --output=jobs/susie_aug_policy_train20_step20.%j.out
+#SBATCH --error=jobs/susie_aug_policy_train20_step20.%j.err
 #SBATCH --partition=general
 #SBATCH --ntasks-per-node=4
 #SBATCH --gres=gpu:1
@@ -34,7 +34,8 @@ export TF_FORCE_GPU_ALLOW_GROWTH=true
 rm -rf /tmp/jax_cache/*
 
 export DIFFUSION_MODEL_CHECKPOINT=checkpoints/diffusion_model
-export LC_POLICY_CHECKPOINT=susie_lcbc_trained_checkpoints/jaxrl_m_calvin_lcbc/_20251025_104227
+# export LC_POLICY_CHECKPOINT=susie_lcbc_trained_checkpoints/jaxrl_m_calvin_lcbc/_20251025_104227
+export LC_POLICY_CHECKPOINT=Direct_concat/checkpoint_500000
 export NUM_EVAL_SEQUENCES=100
 
 echo "Evaluating Language-Conditioned SUSIE Policy..."

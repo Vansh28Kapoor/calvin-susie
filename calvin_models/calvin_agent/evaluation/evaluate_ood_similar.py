@@ -75,6 +75,7 @@ import torch
 from tqdm.auto import tqdm
 from PIL import Image
 import yaml
+import wandb
 from calvin_env.envs.play_table_env import get_env
 
 logger = logging.getLogger(__name__)
@@ -172,70 +173,8 @@ def map_task_to_similar(task_name):
 
 alternate_language_mappings = {}
 
-def safe_create_video(image_list, output_path, size=(200, 200), fps=15, image_frames=False):
-    """Create video using imageio to avoid Qt issues in headless environments."""
-    try:
-        import imageio
-        
-        # Ensure size is divisible by 16 for video compatibility
-        adjusted_size = (
-            ((size[0] + 15) // 16) * 16,  # Round up to nearest multiple of 16
-            ((size[1] + 15) // 16) * 16
-        )
-        
-        if image_frames:
-            img_dir = output_path.replace('.mp4', '_frames')
-            os.makedirs(img_dir, exist_ok=True)
-        # Prepare images for video creation
-        processed_images = []
-        for i, img in enumerate(image_list):
-            # Convert numpy array to PIL Image for resizing
-            pil_img = Image.fromarray(img.astype(np.uint8))
-            # Resize to video-compatible size
-            pil_img = pil_img.resize(adjusted_size, Image.LANCZOS)
-            
-            # Convert back to numpy array
-            processed_img = np.array(pil_img)
-            processed_images.append(processed_img)
-            
-
-            if image_frames:
-                img_path = os.path.join(img_dir, f"frame_{i:04d}.png")
-                original_pil = Image.fromarray(img.astype(np.uint8))
-                if original_pil.size != size:
-                    original_pil = original_pil.resize(size, Image.LANCZOS)
-                original_pil.save(img_path)
-        
-        # Create video using imageio
-        try:
-            with imageio.get_writer(output_path, fps=fps, codec='libx264', pixelformat='yuv420p') as writer:
-                for img in processed_images:
-                    writer.append_data(img)
-            
-            return True
-            
-        except Exception as video_error:
-            print(f"Video creation failed ({video_error}), but frames saved to {img_dir}")
-            return True  # Still return True since we have the frames
-        
-    except ImportError:
-        print("imageio not available, saving frames only...")
-        # Fallback to frame-only saving
-        img_dir = output_path.replace('.mp4', '_frames')
-        os.makedirs(img_dir, exist_ok=True)
-        
-        for i, img in enumerate(image_list):
-            img_path = os.path.join(img_dir, f"frame_{i:04d}.png")
-            pil_img = Image.fromarray(img.astype(np.uint8))
-            if pil_img.size != size:
-                pil_img = pil_img.resize(size, Image.LANCZOS)
-            pil_img.save(img_path)
-        
-        return True
-        
-    except Exception as e:
-        print(f"Error in safe_create_video {output_path}: {e}")
-        return False
+# Import video logging utilities
+from video_logging_utils import safe_create_video, create_professional_combined_video, log_to_wandb
 
 def make_env(dataset_path):
     val_folder = Path(dataset_path) / "validation"
@@ -258,13 +197,15 @@ class SimilarInstructionImaginationModel(CalvinBaseModel):
     def __init__(self, use_attention=False, NUM_SIMILAR_INSTRUCTIONS=2):
         self.diffusion_model = jax_diffusion_model.DiffusionModel()
         self.lc_policy = similar_lc_diffusion_policy.SimilarImaginationPolicy(use_attention=use_attention, NUM_SIMILAR_INSTRUCTIONS=NUM_SIMILAR_INSTRUCTIONS)
-        self.log_dir = f"ood_similar_{EP_LEN}_lc_evaluation" if not use_attention else f"ood_attention_similar_{EP_LEN}_lc_evaluation"
+        self.log_dir = f"ood_{NUM_SIMILAR_INSTRUCTIONS}_similar_{EP_LEN}_lc_evaluation" if not use_attention else f"ood_attention_{NUM_SIMILAR_INSTRUCTIONS}_similar_{EP_LEN}_lc_evaluation"
+        self.use_attention = use_attention
         self.episode_counter = None
         self.language_task = None
         self.task_name = None
         self.obs_image_seq = None
         self.action_seq = None
         self.combined_images = None
+        self.attention_weights = None
         self.task_to_instructions = OmegaConf.load(conf_dir / "annotations/new_playtable_validation.yaml")
         self.NUM_SIMILAR_INSTRUCTIONS = NUM_SIMILAR_INSTRUCTIONS
 
@@ -280,39 +221,43 @@ class SimilarInstructionImaginationModel(CalvinBaseModel):
             self.obs_image_seq = []
             self.action_seq = []
             self.combined_images = defaultdict(list)
+            self.attention_weights = None
             self.goal_image = {}
         else:
             episode_log_dir = os.path.join(self.log_dir, "ep" + str(self.episode_counter))
             if not os.path.exists(episode_log_dir):
                 os.makedirs(episode_log_dir)
-            for i, similar_task in enumerate(map_task_to_similar(self.task_name)[:self.NUM_SIMILAR_INSTRUCTIONS]):
-                similar_task_log_dir = os.path.join(episode_log_dir, similar_task)
-                if not os.path.exists(similar_task_log_dir):
-                    os.makedirs(similar_task_log_dir)
-                with open(os.path.join(similar_task_log_dir, "language_task.txt"), "w") as f:
-                    f.write(self.task_to_instructions[similar_task][0])
-                #log combined video
-                safe_create_video(
-                    self.combined_images[similar_task],
-                    os.path.join(similar_task_log_dir, "combined.mp4"),
-                    size=(400, 200),
-                    fps=15
-                )
+            
+            # Prepare metadata for logging
+            similar_tasks = map_task_to_similar(self.task_name)[:self.NUM_SIMILAR_INSTRUCTIONS]
+            similar_captions = [self.task_to_instructions[task][0] for task in similar_tasks]
+            
+            # Create professional combined video with text overlays
+            combined_video_path = create_professional_combined_video(
+                self.obs_image_seq,
+                self.combined_images,
+                self.language_task,
+                similar_tasks,
+                similar_captions,
+                self.attention_weights,
+                os.path.join(episode_log_dir, "combined_professional.mp4"),
+                self.NUM_SIMILAR_INSTRUCTIONS
+            )
+            
             # Log the language task
             with open(os.path.join(episode_log_dir, "language_task.txt"), "w") as f:
                 f.write(self.language_task)
             
-            # Log the observation video
-            safe_create_video(
-                self.obs_image_seq, 
-                os.path.join(episode_log_dir, "trajectory.mp4"),
-                size=(200, 200),
-                fps=15
-            )
-
-
-            # # Log the actions
-            # np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
+            # Create professional wandb logging
+            if wandb.run is not None:
+                log_to_wandb(
+                    self.episode_counter,
+                    self.language_task,
+                    combined_video_path,
+                    similar_tasks,
+                    similar_captions,
+                    self.attention_weights
+                )
 
             # Update/reset all the variables
             self.episode_counter += 1
@@ -320,6 +265,7 @@ class SimilarInstructionImaginationModel(CalvinBaseModel):
             self.action_seq = []
             self.goal_image = {}
             self.combined_images = defaultdict(list)
+            self.attention_weights = None
             self.subgoal_counter = 0
 
             # Reset the LC policy
@@ -362,7 +308,13 @@ class SimilarInstructionImaginationModel(CalvinBaseModel):
 
         # Stack as numpy array to preserve dtype, then convert to TF tensor
         stacked = np.stack(values, axis=0)                # shape: (N, H, W, C)
-        action_cmd = self.lc_policy.predict_action(rgb_obs, stacked, self.language_task, similar_instruction_list)
+        if self.use_attention:
+            action_cmd, attention_weights = self.lc_policy.predict_action(rgb_obs, stacked, self.language_task, similar_instruction_list)
+            # Store attention weights once (they remain constant throughout trajectory)
+            if self.attention_weights is None:
+                self.attention_weights = np.array(attention_weights)
+        else:
+            action_cmd = self.lc_policy.predict_action(rgb_obs, stacked, self.language_task, similar_instruction_list)
 
         # Log the predicted action
         self.action_seq.append(action_cmd)
@@ -384,6 +336,17 @@ def recur_goal_images(model, obs, language_task, num=10):
     return goal_image_list
 
 def evaluate_policy(model, env, eval_log_dir=None, debug=False):
+    # Initialize wandb for logging
+    wandb.init(
+        project="calvin-ood-similar-instruction-imagination",
+        name=f"{model.log_dir}_{time.strftime('%Y%m%d_%H%M%S')}",
+        config={
+            "use_attention": model.use_attention,
+            "num_similar_instructions": model.NUM_SIMILAR_INSTRUCTIONS,
+            "episode_length": EP_LEN
+        }
+    )
+    
     ood_sequences = get_ood_sequences() # list of (state, task_name), tasks from ood_playtable_validation.yaml
 
     ood_sequences = tqdm(ood_sequences, position=0, leave=True)

@@ -12,6 +12,7 @@ class SimilarImaginationPolicy:
     
     def __init__(self, use_attention=False, NUM_SIMILAR_INSTRUCTIONS=2):
         # We need to first create a dataset object to supply to the agent
+        self.use_attention = use_attention
         self.NUM_SIMILAR_INSTRUCTIONS = NUM_SIMILAR_INSTRUCTIONS
         train_paths = [[
             "mini_dataset_similar/imagination_aug_susieprocessed_tfrecords_20step_training_A_traj0.tfrecord",
@@ -268,12 +269,21 @@ class SimilarImaginationPolicy:
         # Reshape to (1, I, E) where I=max_num_similar, E=embedding_dim
         language_with_similar_instructions_emb = enc_flat.reshape(1, max_num_similar, -1)
 
-        action = self.agent.sample_actions(
-            {"image": concatenated_obs},
-            {"language_with_similar": language_with_similar_instructions_emb, "susie_goal_valid_mask": valid_mask}, 
-            seed=jax.random.PRNGKey(42), 
-            temperature=0.0, 
-        )
+        if self.use_attention:
+            action, attention_weights = self.agent.sample_actions(
+                {"image": concatenated_obs},
+                {"language_with_similar": language_with_similar_instructions_emb, "susie_goal_valid_mask": valid_mask}, 
+                seed=jax.random.PRNGKey(42), 
+                temperature=0.0, 
+                return_attention_weights=True,
+            )
+        else:
+            action = self.agent.sample_actions(
+                {"image": concatenated_obs},
+                {"language_with_similar": language_with_similar_instructions_emb, "susie_goal_valid_mask": valid_mask}, 
+                seed=jax.random.PRNGKey(42), 
+                temperature=0.0, 
+            )
         action = np.array(action.tolist()) # already unbatched in ddpm_bc_agent.sample_actions
 
         # Shift action buffer for temporal ensembling
@@ -302,5 +312,8 @@ class SimilarImaginationPolicy:
             action_prediction[-1] = -1
         else:
             action_prediction[-1] = 1
+
+        if self.use_attention:
+            return action_prediction, attention_weights
 
         return action_prediction

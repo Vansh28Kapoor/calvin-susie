@@ -158,7 +158,7 @@ class LanguageConditionedModel(CalvinBaseModel):
     def __init__(self):
         self.diffusion_model = jax_diffusion_model.DiffusionModel()
         self.lc_policy = lc_diffusion_policy.LCDiffusionPolicy()
-        self.log_dir = "ood_experiments_new"
+        self.log_dir = "ood_experiments_direct_concat"
         self.episode_counter = None
         self.language_task = None
         self.obs_image_seq = None

@@ -31,7 +31,7 @@ mkdir -p /tmp/jax_cache
 export XLA_FLAGS="--xla_force_host_platform_device_count=1 --xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false"
 export JAX_COMPILATION_CACHE_DIR="/tmp/jax_cache"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
-export XLA_PYTHON_CLIENT_MEM_FRACTION=0.7
+export XLA_PYTHON_CLIENT_MEM_FRACTION=0.8
 export TF_FORCE_GPU_ALLOW_GROWTH=true
 
 # Clear any existing cache to avoid corruption

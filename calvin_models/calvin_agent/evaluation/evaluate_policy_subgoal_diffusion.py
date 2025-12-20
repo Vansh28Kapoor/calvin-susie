@@ -7,8 +7,28 @@ import sys
 import time
 import requests
 import json
-import cv2
+import wandb
+
+# Set headless backend before importing cv2 to avoid Qt display issues
+os.environ['MPLBACKEND'] = 'Agg'
+os.environ['QT_QPA_PLATFORM'] = 'xcb'
+os.environ['DISPLAY'] = ''
+os.environ['OPENCV_VIDEOIO_PRIORITY_MSMF'] = '0'
+os.environ['OPENCV_VIDEOIO_PRIORITY_INTEL_MFX'] = '0'
+
+# Don't import cv2 at all to avoid Qt issues
+# import cv2
 from tqdm import tqdm
+
+# Monkey patch for numpy compatibility with older dependencies
+import numpy as np
+if not hasattr(np, 'int'):
+    np.int = np.int64
+if not hasattr(np, 'float'):
+    np.float = np.float64
+if not hasattr(np, 'bool'):
+    np.bool = np.bool_
+
 import jax_diffusion_model
 import diffusion_gc_policy
 
@@ -40,6 +60,9 @@ from PIL import Image
 
 from calvin_env.envs.play_table_env import get_env
 
+# Import video logging utilities
+from video_logging_utils import add_text_to_image, safe_create_video, create_professional_combined_video, log_to_wandb
+
 logger = logging.getLogger(__name__)
 
 EP_LEN = 360
@@ -67,7 +90,7 @@ class CustomModel(CalvinBaseModel):
         #   (2) sequence of image observations as a video
         #   (3) sequence of diffusion model generations also as a video, timed with (2)
         #   (4) sequence of actions as numpy array
-        self.log_dir = "experiments"
+        self.log_dir = "gcbc_experiments"
         self.episode_counter = None
         self.language_task = None
         self.obs_image_seq = None
@@ -97,29 +120,12 @@ class CustomModel(CalvinBaseModel):
             with open(os.path.join(episode_log_dir, "language_task.txt"), "w") as f:
                 f.write(self.language_task)
             
-            # Log the observation video
-            size = (200, 200)
-            out = cv2.VideoWriter(os.path.join(episode_log_dir, "trajectory.mp4"), cv2.VideoWriter_fourcc(*'DIVX'), 15, size)
-            for i in range(len(self.obs_image_seq)):
-                rgb_img = cv2.cvtColor(self.obs_image_seq[i], cv2.COLOR_RGB2BGR)
-                out.write(rgb_img)
-            out.release()
-
-            # Log the goals video
-            size = (200, 200)
-            out = cv2.VideoWriter(os.path.join(episode_log_dir, "goals.mp4"), cv2.VideoWriter_fourcc(*'DIVX'), 15, size)
-            for i in range(len(self.goal_image_seq)):
-                rgb_img = cv2.cvtColor(self.goal_image_seq[i], cv2.COLOR_RGB2BGR)
-                out.write(rgb_img)
-            out.release()
-
-            # Log the combined image
-            size = (400, 200)
-            out = cv2.VideoWriter(os.path.join(episode_log_dir, "combined.mp4"), cv2.VideoWriter_fourcc(*'DIVX'), 15, size)
-            for i in range(len(self.combined_images)):
-                rgb_img = cv2.cvtColor(self.combined_images[i], cv2.COLOR_RGB2BGR)
-                out.write(rgb_img)
-            out.release()
+            # Create professional combined video with text overlays
+            combined_video_path = self._create_professional_combined_video(episode_log_dir)
+            
+            # Log to wandb
+            if wandb.run is not None:
+                self._log_to_wandb(combined_video_path)
 
             # Log the actions
             np.save(os.path.join(episode_log_dir, "actions.npy"), np.array(self.action_seq))
@@ -140,6 +146,35 @@ class CustomModel(CalvinBaseModel):
         if self.pbar is not None:
             self.pbar.close()
         self.pbar = tqdm(total=EP_LEN)
+    
+    def _create_professional_combined_video(self, episode_log_dir):
+        """Create a single professional video combining trajectory and generated subgoals with overlays."""
+        combined_video_path = os.path.join(episode_log_dir, "combined_professional.mp4")
+        
+        # Create a dictionary with a single "subgoal" key for compatibility
+        combined_images_dict = {"Generated Subgoal": self.combined_images}
+        
+        return create_professional_combined_video(
+            self.obs_image_seq,
+            combined_images_dict,
+            self.language_task,
+            ["Generated Subgoal"],  # Single task name
+            [self.language_task],    # Use the task itself as caption
+            None,  # No attention weights for subgoal diffusion
+            combined_video_path,
+            1  # Single subgoal stream
+        )
+    
+    def _log_to_wandb(self, combined_video_path):
+        """Create professional wandb logging with combined video and metadata."""
+        log_to_wandb(
+            self.episode_counter,
+            self.language_task,
+            combined_video_path,
+            ["Generated Subgoal"],  # Single task name
+            [self.language_task],    # Use the task itself as caption
+            None  # No attention weights
+        )
 
     def step(self, obs, goal):
         """
@@ -199,6 +234,18 @@ def evaluate_policy(model, env, epoch=0, eval_log_dir=None, debug=False, create_
     val_annotations = OmegaConf.load(conf_dir / "annotations/new_playtable_validation.yaml")
 
     eval_log_dir = get_log_dir(eval_log_dir)
+    
+    # Initialize wandb for logging
+    if isinstance(model, CustomModel):
+        wandb.init(
+            project="calvin-similar-instruction-imagination",
+            name=f"gcbc",
+            config={
+                "num_sequences": NUM_SEQUENCES,
+                "episode_length": EP_LEN,
+                "subgoal_max": model.subgoal_max
+            }
+        )
 
     eval_sequences = get_sequences(NUM_SEQUENCES)
 

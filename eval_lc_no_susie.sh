@@ -28,10 +28,10 @@ export OPENCV_VIDEOIO_PRIORITY_INTEL_MFX=0
 
 # Set JAX flags to avoid compilation cache issues
 mkdir -p /tmp/jax_cache
-export XLA_FLAGS="--xla_force_host_platform_device_count=1 --xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false"
+export XLA_FLAGS="--xla_gpu_enable_triton_softmax_fusion=false --xla_gpu_triton_gemm_any=false"
 export JAX_COMPILATION_CACHE_DIR="/tmp/jax_cache"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
-export XLA_PYTHON_CLIENT_MEM_FRACTION=0.7
+export XLA_PYTHON_CLIENT_MEM_FRACTION=0.85
 export TF_FORCE_GPU_ALLOW_GROWTH=true
 
 # Clear any existing cache to avoid corruption
@@ -47,5 +47,4 @@ echo "Number of evaluation sequences: $NUM_EVAL_SEQUENCES"
 
 python calvin_models/calvin_agent/evaluation/evaluate_policy_lc_no_susie.py \
     --dataset_path mini_dataset \
-    --custom_model \
-    --debug
+    --custom_model
